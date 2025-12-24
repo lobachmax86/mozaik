@@ -1,0 +1,181 @@
+CREATE TABLE Тип_материала (
+    ID_типа INT PRIMARY KEY,
+    Наименование_типа NVARCHAR(100) NOT NULL
+);
+
+CREATE TABLE Поставщики (
+    ID_поставщика INT PRIMARY KEY,
+    ИНН NVARCHAR(20) NOT NULL,
+    Юридический_адрес NVARCHAR(300) NOT NULL,
+    Контактные_данные NVARCHAR(200) NOT NULL
+);
+
+CREATE TABLE Материалы (
+    ID_материала INT PRIMARY KEY,
+    Тип INT NOT NULL,
+    Наименование NVARCHAR(200) NOT NULL,
+    Количество_в_упаковке INT NOT NULL,
+    Единица_измерения NVARCHAR(50) NOT NULL,
+    Описание NVARCHAR(MAX),
+    Изображение NVARCHAR(500),
+    Стоимость DECIMAL(18,2) NOT NULL,
+    Мин_допустимое_колво INT NOT NULL,
+    FOREIGN KEY (Тип) REFERENCES Тип_материала(ID_типа)
+);
+
+CREATE TABLE Кадры (
+    ID_доступа INT PRIMARY KEY,
+    Доступное_оборудование NVARCHAR(MAX) NOT NULL
+);
+
+CREATE TABLE Должности (
+    ID_должности INT PRIMARY KEY,
+    Наименование_должности NVARCHAR(100) NOT NULL,
+    ID_доступа INT NOT NULL,
+    FOREIGN KEY (ID_доступа) REFERENCES Кадры(ID_доступа)
+);
+
+CREATE TABLE Сотрудники (
+    ID_сотрудника INT PRIMARY KEY,
+    ID_должности INT NOT NULL,
+    ФИО NVARCHAR(200) NOT NULL,
+    Дата_рождения DATE NOT NULL,
+    Паспортные_данные NVARCHAR(500) NOT NULL,
+    Банковские_реквизиты NVARCHAR(300) NOT NULL,
+    Наличие_семьи BIT NOT NULL,
+    Состояние_здоровья NVARCHAR(200),
+    FOREIGN KEY (ID_должности) REFERENCES Должности(ID_должности)
+);
+
+CREATE TABLE Система_турникетов (
+    ID_посещения INT PRIMARY KEY,
+    ID_сотрудника INT NOT NULL,
+    Вход BIT NOT NULL,
+    Время_события TIME NOT NULL,
+    Дата_события DATE NOT NULL,
+    FOREIGN KEY (ID_сотрудника) REFERENCES Сотрудники(ID_сотрудника)
+);
+
+CREATE TABLE Поставки (
+    ID_поставки INT PRIMARY KEY,
+    ID_поставщика INT NOT NULL,
+    Дата_поставки DATE NOT NULL,
+    FOREIGN KEY (ID_материала) REFERENCES Материалы(ID_материала),
+    FOREIGN KEY (ID_поставщика) REFERENCES Поставщики(ID_поставщика)
+);
+
+CREATE TABLE Состав_поставки (
+    ID_материала INT NOT NULL,
+    ID_поставки INT NOT NULL,
+    Колво_материала INT NOT NULL,
+    Ответственный_сотрудник INT NOT NULL,
+    PRIMARY KEY (ID_материала, ID_поставки),
+    FOREIGN KEY (ID_материала) REFERENCES Материалы(ID_материала),
+    FOREIGN KEY (ID_поставки) REFERENCES Поставки(ID_поставки),
+    FOREIGN KEY (Ответственный_сотрудник) REFERENCES Сотрудники(ID_сотрудника)
+);
+
+CREATE TABLE Продукция (
+    Артикул INT PRIMARY KEY,
+    Наименование NVARCHAR(100) NOT NULL,
+    Описание NVARCHAR(500),
+    Изображение NVARCHAR(500),
+    Стоимость DECIMAL(18,2) NOT NULL,
+    Макс_скидка INT NOT NULL,
+    Длина_упак INT NOT NULL,
+    Ширина_упак INT NOT NULL,
+    Высота_упак INT NOT NULL,
+    Вес_с_упак INT NOT NULL,
+    Вес_без_упак INT NOT NULL,
+    Сертификат_качества INT NOT NULL,
+    Номер_стандарта INT NOT NULL,
+    Время_изготовления TIME NOT NULL,
+    Себестоимость DECIMAL(18,2) NOT NULL,
+    Номер_цеха INT NOT NULL
+);
+
+CREATE TABLE Необход_материалы (
+    Артикул INT NOT NULL,
+    ID_материала INT NOT NULL,
+    Необход_колво INT NOT NULL,
+    PRIMARY KEY (Артикул, ID_материала),
+    FOREIGN KEY (Артикул) REFERENCES Продукция(Артикул),
+    FOREIGN KEY (ID_материала) REFERENCES Материалы(ID_материала)
+);
+
+CREATE TABLE ID_типа_партнера (
+    ID_типа INT PRIMARY KEY,
+    Наименование_типа NVARCHAR(200) NOT NULL
+);
+
+CREATE TABLE Партнеры (
+    ID_партнера INT PRIMARY KEY,
+    Тип INT NOT NULL,
+    Наименование NVARCHAR(200) NOT NULL,
+    Юридический_адрес NVARCHAR(300) NOT NULL,
+    ИНН NVARCHAR(20) NOT NULL,
+    ФИО_директора NVARCHAR(200) NOT NULL,
+    Телефон NVARCHAR(50) NOT NULL,
+    Почта NVARCHAR(100) NOT NULL,
+    Логотип NVARCHAR(500),
+    FOREIGN KEY (Тип) REFERENCES ID_типа_партнера(ID_типа)
+);
+
+CREATE TABLE Торговые_точки (
+    ID_точки INT PRIMARY KEY,
+    ID_партнера INT NOT NULL,
+    Адрес NVARCHAR(300) NOT NULL,
+    FOREIGN KEY (ID_партнера) REFERENCES Партнеры(ID_партнера)
+);
+
+CREATE TABLE История_партнера (
+    ID_сделки INT PRIMARY KEY,
+    ID_партнера INT NOT NULL,
+    ID_сотрудника INT NOT NULL,
+    Сумма_сделки DECIMAL(18,2) NOT NULL,
+    Оценка_реализации NVARCHAR(200),
+    Дата_сделки DATETIME NOT NULL,
+    FOREIGN KEY (ID_партнера) REFERENCES Партнеры(ID_партнера),
+    FOREIGN KEY (ID_сотрудника) REFERENCES Сотрудники(ID_сотрудника)
+);
+
+CREATE TABLE Состав_сделки (
+    Артикул INT NOT NULL,
+    ID_сделки INT NOT NULL,
+    Колво INT NOT NULL,
+    PRIMARY KEY (Артикул, ID_сделки),
+    FOREIGN KEY (Артикул) REFERENCES Продукция(Артикул),
+    FOREIGN KEY (ID_сделки) REFERENCES История_партнера(ID_сделки)
+);
+
+CREATE TABLE История_рейтинга (
+    ID_изменения INT PRIMARY KEY,
+    ID_партнера INT NOT NULL,
+    Старый_рейтинг INT NOT NULL,
+    Новый_рейтинг INT NOT NULL,
+    Дата_записи DATETIME NOT NULL,
+    FOREIGN KEY (ID_партнера) REFERENCES Партнеры(ID_партнера)
+);
+
+CREATE TABLE Склад (
+    ID_склада INT PRIMARY KEY,
+    Адрес NVARCHAR(300) NOT NULL
+);
+
+CREATE TABLE Колво_на_складе (
+    ID_записи INT PRIMARY KEY,
+    ID_материала INT NOT NULL,
+    ID_склада INT NOT NULL,
+    Количество INT NOT NULL,
+    Дата_записи DATE NOT NULL,
+    FOREIGN KEY (ID_материала) REFERENCES Материалы(ID_материала),
+    FOREIGN KEY (ID_склада) REFERENCES Склад(ID_склада)
+);
+
+CREATE TABLE История_изменения_колва_материа (
+    ID_записи INT PRIMARY KEY,
+    ID_материала INT NOT NULL,
+    Дата DATETIME NOT NULL,
+    Количество INT NOT NULL,
+    FOREIGN KEY (ID_материала) REFERENCES Материалы(ID_материала)
+);
